@@ -135,6 +135,16 @@ router.get("/api/status-page/heartbeat/:slug", cache("1 minutes"), async (reques
                         ping: null,
                     };
                 });
+
+                // The newest bucket shows the monitor's current state, not the
+                // worst beat in it: a service that is up now is green now. The
+                // page also colours the uptime pill from this last beat. Older
+                // buckets keep the worst beat, so past outages stay visible.
+                const latest = await R.findOne("heartbeat", " monitor_id = ? ORDER BY time DESC ", [monitorID]);
+                const last = heartbeats.length - 1;
+                if (latest && last >= 0 && heartbeats[last]) {
+                    heartbeats[last] = { ...heartbeats[last], status: latest.status };
+                }
             }
 
             // Calculate uptime based on the range
